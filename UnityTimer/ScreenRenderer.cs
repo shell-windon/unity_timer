@@ -72,7 +72,7 @@ public sealed class ScreenRenderer
     private string CenterLine(string text)
     {
         var inner = _frameWidth - 2;
-        int pad = Math.Max(0, (inner - text.Length) / 2);
+        int pad = Math.Max(0, (inner - VisibleLength(text)) / 2);
         return _caps.V + new string(' ', pad) + text + _caps.V;
     }
 
@@ -89,8 +89,25 @@ public sealed class ScreenRenderer
 
     private string LeftPad(string text, int center)
     {
-        int pad = Math.Max(0, center - text.Length / 2);
+        int pad = Math.Max(0, center - VisibleLength(text) / 2);
         return new string(' ', pad) + text;
+    }
+
+    private static int VisibleLength(string s)
+    {
+        int len = 0;
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (s[i] == '\x1b')
+            {
+                while (i < s.Length && s[i] != 'm') i++;
+            }
+            else
+            {
+                len++;
+            }
+        }
+        return len;
     }
 
     private string HLine()
