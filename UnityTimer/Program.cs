@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace UnityTimer;
 
 internal static class Program
@@ -14,8 +16,73 @@ internal static class Program
                 return RunSelfTests();
         }
 
-        Console.WriteLine("TODO: main loop");
-        return 0;
+        var dataPath = Path.Combine(AppContext.BaseDirectory, "timer.json");
+        long baseTotal = TimerStore.Load(dataPath).TotalSeconds;
+
+        try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { }
+
+        if (!IsProcessRunning(ProcessName))
+        {
+            Console.WriteLine($"Процесс «{ProcessName}» не запущен. Запустите из Unity или передайте --process <имя>.");
+            return 0;
+        }
+
+        Console.Clear();
+        var caps = ConsoleCapabilities.Detect();
+        var renderer = new ScreenRenderer(Console.Out, caps);
+
+        var started = DateTime.UtcNow;
+        long lastSave = 0;
+        int huePhase = 0;
+        bool finalized = false;
+
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            TryFinalize(ref baseTotal, ref finalized, dataPath, ref started);
+            Environment.Exit(0);
+        };
+
+        while (true)
+        {
+            long session = (long)(DateTime.UtcNow - started).TotalSeconds;
+
+            if (!IsProcessRunning(ProcessName))
+            {
+                TryFinalize(ref baseTotal, ref finalized, dataPath, ref started);
+                Console.WriteLine();
+                Console.WriteLine($"Итог: {baseTotal / 3600} ч {baseTotal / 60 % 60} мин. Нажмите любую клавишу...");
+                Console.ReadKey(true);
+                return 0;
+            }
+
+            if (session - lastSave >= 60)
+            {
+                TimerStore.Save(dataPath, baseTotal + session);
+                lastSave = session;
+            }
+
+            Console.SetCursorPosition(0, 0);
+            renderer.Draw(baseTotal + session, session, StatusProvider.GetStatus((int)(session / 60)), huePhase);
+            huePhase = (huePhase + 2) % 360;
+
+            Thread.Sleep(1000);
+        }
+    }
+
+    private static void TryFinalize(ref long baseTotal, ref bool finalized, string dataPath, ref DateTime started)
+    {
+        if (finalized) return;
+        finalized = true;
+        long session = (long)(DateTime.UtcNow - started).TotalSeconds;
+        baseTotal += session;
+        TimerStore.Save(dataPath, baseTotal);
+    }
+
+    private static bool IsProcessRunning(string name)
+    {
+        try { return Process.GetProcessesByName(name).Length > 0; }
+        catch { return false; }
     }
 
     public static int RunSelfTests()
