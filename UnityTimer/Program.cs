@@ -27,6 +27,15 @@ internal static class Program
         failed += Expect("status 30 min", StatusProvider.GetStatus(30) == "Втянулся");
         failed += Expect("status 480 min", StatusProvider.GetStatus(480) == "Слишком много работает");
 
+        var zero = DigitFont.Render("0");
+        failed += Expect("digit font 5 rows", zero.Length == 5);
+        failed += Expect("digit 0 row0", zero[0] == " ██ ");
+        failed += Expect("digit 0 row1", zero[1] == "█  █");
+        var three = DigitFont.Render("3");
+        failed += Expect("digit 3 row4", three[4] == "███ ");
+        var digits = DigitFont.Render("12");
+        failed += Expect("digit separator", digits[0].Length == 4 + 1 + 4);
+
         if (failed == 0)
             Console.WriteLine("All self-tests passed.");
         else
