@@ -57,6 +57,25 @@ internal static class Program
         }
         finally { File.Delete(corrupt); File.Delete(corrupt + ".bak"); }
 
+        var caps = ConsoleCapabilities.Detect();
+        failed += Expect("caps detect non-null", caps is not null);
+        failed += Expect("caps block char set", caps!.Block.Length > 0);
+
+        var (r1, g1, b1) = Rainbow.HsvToRgb(0, 1.0, 0.95);
+        failed += Expect("hue 0 -> red", r1 == 242 && g1 == 0 && b1 == 0);
+        var (r2, g2, b2) = Rainbow.HsvToRgb(120, 1.0, 0.95);
+        failed += Expect("hue 120 -> green", r2 == 0 && g2 == 242 && b2 == 0);
+
+        var sw = new StringWriter();
+        var renderer = new ScreenRenderer(sw, caps, frameWidth: 70);
+        renderer.Draw(totalSeconds: 19_339_200, sessionSeconds: 753, status: "Работает", huePhaseDegrees: 0);
+        var lines = sw.ToString().Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        failed += Expect("draw has top border", lines[0].TrimStart().StartsWith('╔'));
+        failed += Expect("draw has status", Array.Exists(lines, l => l.Contains("Работает")));
+        failed += Expect("draw has year header", Array.Exists(lines, l => l.Contains("2021-2026")));
+        failed += Expect("draw has session", Array.Exists(lines, l => l.Contains("00:12:33")));
+        failed += Expect("draw digits", lines.Any(l => l.Count(c => c == '█') >= 8));
+
         if (failed == 0)
             Console.WriteLine("All self-tests passed.");
         else
