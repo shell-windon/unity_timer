@@ -36,6 +36,27 @@ internal static class Program
         var digits = DigitFont.Render("12");
         failed += Expect("digit separator", digits[0].Length == 4 + 1 + 4);
 
+        var tmp = Path.Combine(Path.GetTempPath(), "ut-selftest-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            TimerStore.Save(tmp, 42);
+            failed += Expect("store roundtrip", TimerStore.Load(tmp).TotalSeconds == 42);
+        }
+        finally { File.Delete(tmp); }
+
+        var missing = Path.Combine(Path.GetTempPath(), "ut-missing-" + Guid.NewGuid().ToString("N") + ".json");
+        failed += Expect("store seed on missing", TimerStore.Load(missing).TotalSeconds == TimerStore.SeedSeconds);
+
+        var corrupt = Path.Combine(Path.GetTempPath(), "ut-corrupt-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            File.WriteAllText(corrupt, "{not json");
+            var state = TimerStore.Load(corrupt);
+            failed += Expect("store corrupt -> 0", state.TotalSeconds == 0);
+            failed += Expect("store corrupt -> bak", File.Exists(corrupt + ".bak"));
+        }
+        finally { File.Delete(corrupt); File.Delete(corrupt + ".bak"); }
+
         if (failed == 0)
             Console.WriteLine("All self-tests passed.");
         else
