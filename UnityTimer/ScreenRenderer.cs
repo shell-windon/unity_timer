@@ -6,21 +6,24 @@ public sealed class ScreenRenderer
 {
     private readonly TextWriter _out;
     private readonly ConsoleCapabilities _caps;
-    private readonly int _frameWidth;
+    private readonly bool _fixedWidth;
+    private int _frameWidth;
 
     public ScreenRenderer(TextWriter output, ConsoleCapabilities caps, int frameWidth = 70)
     {
         _out = output;
         _caps = caps;
         _frameWidth = frameWidth;
+        _fixedWidth = frameWidth != 70;
     }
 
     public void Draw(long totalSeconds, long sessionSeconds, string status, int huePhaseDegrees)
     {
+        if (!_fixedWidth) _frameWidth = _caps.WindowWidth;
         long totalHours = totalSeconds / 3600;
         long totalMinutes = totalSeconds / 60 % 60;
         var session = TimeSpan.FromSeconds(sessionSeconds);
-        string digitText = totalHours.ToString();
+        string digitText = FormatHours(totalHours);
 
         var sb = new StringBuilder();
         var left = (_frameWidth - 2) / 2;
@@ -53,6 +56,8 @@ public sealed class ScreenRenderer
             sb.AppendLine();
         }
 
+        sb.AppendLine();
+        sb.AppendLine(CenterLine($"ЧАСОВ · {totalMinutes} МИН"));
         sb.AppendLine();
         sb.AppendLine(CenterLine($"СЕССИЯ: {session:hh\\:mm\\:ss} · {totalMinutes} мин"));
         sb.AppendLine(CenterStatus(status, huePhaseDegrees));
@@ -113,6 +118,18 @@ public sealed class ScreenRenderer
     private string HLine()
     {
         return _caps.TL + new string(_caps.H, _frameWidth - 2) + _caps.TR;
+    }
+
+    internal static string FormatHours(long hours)
+    {
+        var s = hours.ToString();
+        var sb = new StringBuilder();
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (i > 0 && (s.Length - i) % 3 == 0) sb.Append(' ');
+            sb.Append(s[i]);
+        }
+        return sb.ToString();
     }
 
     private string Ansi(int r, int g, int b) => $"\x1b[38;2;{r};{g};{b}m";
