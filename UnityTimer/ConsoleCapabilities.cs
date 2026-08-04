@@ -7,6 +7,7 @@ public sealed class ConsoleCapabilities
 {
     public bool Rgb { get; }
     public bool Utf8 { get; }
+    public int WindowWidth { get; }
     public string Block { get; }
     public char H { get; }
     public char V { get; }
@@ -19,6 +20,7 @@ public sealed class ConsoleCapabilities
     {
         Rgb = rgb;
         Utf8 = utf8;
+        WindowWidth = DetectWindowWidth();
         Block = utf8 ? "█" : "#";
         H = utf8 ? '═' : '-';
         V = utf8 ? '║' : '|';
@@ -38,6 +40,20 @@ public sealed class ConsoleCapabilities
         }
         catch { }
         return new ConsoleCapabilities(EnableVt(), utf8);
+    }
+
+    private static int DetectWindowWidth()
+    {
+        try
+        {
+            if (Console.IsOutputRedirected) return 70;
+            int w = Console.WindowWidth - 1;
+            return w >= 20 ? w : 70;
+        }
+        catch
+        {
+            return 70;
+        }
     }
 
     private static bool EnableVt()
