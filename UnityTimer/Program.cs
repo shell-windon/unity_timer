@@ -141,7 +141,10 @@ internal static class Program
         failed += Expect("draw has status", Array.Exists(lines, l => l.Contains("Работает")));
         failed += Expect("draw has year header", Array.Exists(lines, l => l.Contains("2021-2026")));
         failed += Expect("draw has session", Array.Exists(lines, l => l.Contains("00:12:33")));
+        failed += Expect("draw has hours label", Array.Exists(lines, l => l.Contains("ЧАСОВ · 0 МИН")));
         failed += Expect("draw digits", lines.Any(l => l.Count(c => c == '█') >= 8));
+        failed += Expect("format hours separator", ScreenRenderer.FormatHours(5372) == "5 372");
+        failed += Expect("format hours short", ScreenRenderer.FormatHours(42) == "42");
 
         if (failed == 0)
             Console.WriteLine("All self-tests passed.");
